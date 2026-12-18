@@ -15,7 +15,7 @@ struct ServerFormView: View {
     @State private var busy = false
     @State private var showKeyField = false
     @State private var error: String?
-    @State private var authorizing: URL?
+    @State private var authorizing: AuthorizeRequest?
     @State private var loaded = false
 
     private var existing: ServerConfig? { model.servers.first { $0.id == serverId } }
@@ -169,8 +169,9 @@ struct ServerFormView: View {
                 }
             }
         }
-        .fullScreenCover(item: $authorizing) { url in
-            AuthorizeView(baseUrl: url, readOnly: readOnly, allowSelfSigned: allowSelfSigned) { apiKey in
+        .fullScreenCover(item: $authorizing) { request in
+            AuthorizeView(baseUrl: request.baseUrl, readOnly: request.readOnly,
+                          allowSelfSigned: request.allowSelfSigned) { apiKey in
                 authorizing = nil
                 guard let apiKey else { return }
                 key = apiKey
@@ -196,7 +197,8 @@ struct ServerFormView: View {
             return
         }
         error = nil
-        authorizing = base
+        // Take the settings now: the cover's content would otherwise see stale values.
+        authorizing = AuthorizeRequest(baseUrl: base, readOnly: readOnly, allowSelfSigned: allowSelfSigned)
     }
 
     private func connect() async {
@@ -260,6 +262,10 @@ struct ServerFormView: View {
     }
 }
 
-extension URL: @retroactive Identifiable {
-    public var id: String { absoluteString }
+/// What the WebGUI sign-in needs, fixed when the user taps the button.
+private struct AuthorizeRequest: Identifiable {
+    let id = UUID()
+    let baseUrl: URL
+    let readOnly: Bool
+    let allowSelfSigned: Bool
 }

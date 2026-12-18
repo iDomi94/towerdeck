@@ -16,6 +16,7 @@ struct AuthorizeView: View {
     let onFinish: (String?) -> Void
 
     @State private var state = AuthorizeView.randomToken()
+    @State private var url: URL?
     @State private var progress = 0.0
     @State private var error: String?
     @State private var reloadToken = 0
@@ -27,7 +28,7 @@ struct AuthorizeView: View {
         (0..<16).map { _ in String(format: "%02x", UInt8.random(in: 0...255)) }.joined()
     }
 
-    private var url: URL {
+    private func makeUrl() -> URL {
         var c = URLComponents(url: baseUrl, resolvingAgainstBaseURL: false)!
         c.path = "/Tools/ApiKeyAuthorize"
         // Key names may only contain letters, numbers and spaces; a suffix keeps
@@ -61,9 +62,14 @@ struct AuthorizeView: View {
                     .padding()
                     .background(Color.red.opacity(0.12))
                 }
-                AuthorizeWebView(url: url, allowSelfSigned: allowSelfSigned, reloadToken: reloadToken,
-                                 progress: $progress, onError: { error = $0 }, onCallback: handle)
+                if let url {
+                    AuthorizeWebView(url: url, allowSelfSigned: allowSelfSigned, reloadToken: reloadToken,
+                                     progress: $progress, onError: { error = $0 }, onCallback: handle)
+                } else {
+                    Spacer()
+                }
             }
+            .onAppear { if url == nil { url = makeUrl() } }
             .navigationTitle(s.authorizeTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -124,6 +130,7 @@ private struct AuthorizeWebView: UIViewRepresentable {
         var parent: AuthorizeWebView
         var reloadToken: Int
         var observation: NSKeyValueObservation?
+        private var reopenCount = 0
 
         init(_ parent: AuthorizeWebView) {
             self.parent = parent
@@ -139,6 +146,19 @@ private struct AuthorizeWebView: UIViewRepresentable {
                 return
             }
             decisionHandler(.allow)
+        }
+
+        /// Unraid sends a signed-out visitor to `/login`, and after signing in
+        /// the login page always goes to the start page, so the authorize
+        /// request is lost. Once the user is signed in and on any other page of
+        /// the server, open the authorize page again.
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            guard let current = webView.url, current.host() == parent.url.host(),
+                  current.path() != parent.url.path(),
+                  !current.path().hasPrefix("/login"),
+                  reopenCount < 3 else { return }
+            reopenCount += 1
+            webView.load(URLRequest(url: parent.url))
         }
 
         func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
@@ -161,6 +181,11 @@ private struct AuthorizeWebView: UIViewRepresentable {
             if parent.allowSelfSigned,
                challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust,
                let trust = challenge.protectionSpace.serverTrust {
+                // WebKit evaluates the trust again, so mark this certificate as
+                // an accepted exception first.
+                if let exceptions = SecTrustCopyExceptions(trust) {
+                    SecTrustSetExceptions(trust, exceptions)
+                }
                 completionHandler(.useCredential, URLCredential(trust: trust))
             } else {
                 completionHandler(.performDefaultHandling, nil)
