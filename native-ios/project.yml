@@ -22,6 +22,9 @@ targets:
         CFBundleDisplayName: TowerDeck
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations: [en, de]
+        # Only Apple's built-in encryption (HTTPS, Keychain, CryptoKit hashing):
+        # exempt from export documentation in App Store Connect.
+        ITSAppUsesNonExemptEncryption: false
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSRequiresIPhoneOS: true
