@@ -1,0 +1,71 @@
+name: TowerDeck
+options:
+  bundleIdPrefix: io.github.halvar20000
+  deploymentTarget:
+    iOS: "18.0"
+  developmentLanguage: en
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.2"
+    CURRENT_PROJECT_VERSION: "3"
+    CODE_SIGN_STYLE: Automatic
+targets:
+  TowerDeck:
+    type: application
+    platform: iOS
+    sources:
+      - path: TowerDeck
+    info:
+      path: TowerDeck/Info.plist
+      properties:
+        CFBundleDisplayName: TowerDeck
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, de]
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UIApplicationSupportsIndirectInputEvents: true
+        # Unraid servers are usually reached via plain http or self-signed https on the LAN/VPN.
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+          NSAllowsLocalNetworking: true
+        NSLocalNetworkUsageDescription: TowerDeck connects to your Unraid server on the local network.
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    settings:
+      base:
+        # Separate ID so the native and the Flutter build can be installed side by side.
+        # Switch to io.github.halvar20000.towerdeck to replace the Flutter app.
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.halvar20000.towerdeck.native
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        TARGETED_DEVICE_FAMILY: "1,2"
+  TowerDeckTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: TowerDeckTests
+    dependencies:
+      - target: TowerDeck
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.halvar20000.towerdeck.native.tests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  TowerDeck:
+    build:
+      targets:
+        TowerDeck: all
+        TowerDeckTests: [test]
+    test:
+      targets:
+        - TowerDeckTests

@@ -48,6 +48,10 @@ UNRAID_URL=http://192.168.1.10 UNRAID_API_KEY=... dart run tool/smoke.dart
 
 `docs/unraid-schema.graphql` is the schema of Unraid API v4.37.4 (from [unraid/api](https://github.com/unraid/api)). Update it when you adopt newer API features.
 
+### Native iOS app
+
+`native-ios/` contains a native SwiftUI version of the app with the same features, API and translations. See [native-ios/README.md](native-ios/README.md).
+
 ### Project layout
 
 ```

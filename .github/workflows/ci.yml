@@ -52,3 +52,18 @@ jobs:
           channel: stable
           cache: true
       - run: flutter build ios --release --no-codesign
+
+  ios-native:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check generated translations are up to date
+        run: |
+          python3 native-ios/tools/gen_l10n.py
+          git diff --exit-code native-ios
+      - name: Build native iOS app
+        run: >
+          xcodebuild build-for-testing
+          -project native-ios/TowerDeck.xcodeproj -scheme TowerDeck
+          -destination 'generic/platform=iOS Simulator'
+          CODE_SIGNING_ALLOWED=NO
